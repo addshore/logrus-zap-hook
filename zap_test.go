@@ -2,7 +2,7 @@ package logrus_zap_hook
 
 import (
 	"errors"
-	"io/ioutil"
+	"io"
 	"runtime"
 	"testing"
 
@@ -80,7 +80,7 @@ func TestLogEntryWithoutCaller(t *testing.T) {
 
 func newLogger() (*logrus.Logger, *observer.ObservedLogs) {
 	log := logrus.New()
-	log.SetOutput(ioutil.Discard)
+	log.SetOutput(io.Discard)
 
 	hook, recordedLogs := newTestHook()
 	log.Hooks.Add(hook)
