@@ -23,7 +23,19 @@ func (hook *ZapHook) Fire(entry *logrus.Entry) error {
 
 	for key, value := range entry.Data {
 		if key == logrus.ErrorKey {
-			fields = append(fields, zap.Error(value.(error)))
+			// Be defensive: the "error" field may sometimes be a string (e.g. err.Error())
+			// or some other type. Only use zap.Error when the value is actually an error
+			// to avoid a panic from a failed type assertion.
+			// Would have shown as:
+			// - 	interface conversion: string is not error: missing method Error
+			// -    interface conversion: interface is nil, not error
+			if errVal, ok := value.(error); ok {
+				fields = append(fields, zap.Error(errVal))
+			} else if strVal, ok := value.(string); ok {
+				fields = append(fields, zap.String(key, strVal))
+			} else {
+				fields = append(fields, zap.Any(key, value))
+			}
 		} else {
 			fields = append(fields, zap.Any(key, value))
 		}

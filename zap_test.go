@@ -78,6 +78,42 @@ func TestLogEntryWithoutCaller(t *testing.T) {
 	assert.NotEqual(t, recordedLogs.All()[0].Caller.File, getCurrentFile())
 }
 
+func TestLogEntryWithErrorAsString(t *testing.T) {
+	log, recordedLogs := newLogger()
+
+	log.WithField(logrus.ErrorKey, someErrorMessage).Info(someLogMessage)
+
+	assert.Equal(t, recordedLogs.Len(), 1)
+	assert.Equal(t, recordedLogs.All()[0].Message, someLogMessage)
+	assert.Equal(t, len(recordedLogs.All()[0].Context), 1)
+	assert.Equal(t, recordedLogs.All()[0].Context[0].Key, "error")
+	assert.Equal(t, recordedLogs.All()[0].Context[0].String, someErrorMessage)
+}
+
+func TestLogEntryWithErrorAsOtherType(t *testing.T) {
+	log, recordedLogs := newLogger()
+
+	log.WithField(logrus.ErrorKey, 42).Info(someLogMessage)
+
+	assert.Equal(t, recordedLogs.Len(), 1)
+	assert.Equal(t, recordedLogs.All()[0].Message, someLogMessage)
+	assert.Equal(t, len(recordedLogs.All()[0].Context), 1)
+	assert.Equal(t, recordedLogs.All()[0].Context[0].Key, "error")
+	assert.Equal(t, recordedLogs.All()[0].Context[0].Integer, int64(42))
+}
+
+func TestLogEntryWithErrorAsNil(t *testing.T) {
+	log, recordedLogs := newLogger()
+
+	log.WithField(logrus.ErrorKey, nil).Info(someLogMessage)
+
+	assert.Equal(t, recordedLogs.Len(), 1)
+	assert.Equal(t, recordedLogs.All()[0].Message, someLogMessage)
+	assert.Equal(t, len(recordedLogs.All()[0].Context), 1)
+	assert.Equal(t, recordedLogs.All()[0].Context[0].Key, "error")
+	assert.Nil(t, recordedLogs.All()[0].Context[0].Interface)
+}
+
 func newLogger() (*logrus.Logger, *observer.ObservedLogs) {
 	log := logrus.New()
 	log.SetOutput(io.Discard)
